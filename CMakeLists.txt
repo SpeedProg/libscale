@@ -4,7 +4,11 @@ project(libscale VERSION 0.1.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# clang-tidy (lint, lint-check) reads the compilation database.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 include(GNUInstallDirs)
+include(cmake/CompilerWarnings.cmake)
 
 option(LIBSCALE_BUILD_TESTS "Build the libscale unit tests" ON)
 
@@ -57,6 +61,7 @@ set(LIBSCALE_SOURCES
 # BUILD_SHARED_LIBS selects the library type; static is the default.
 add_library(libscale ${LIBSCALE_SOURCES})
 add_library(libscale::libscale ALIAS libscale)
+libscale_enable_warnings(libscale)
 set_target_properties(libscale PROPERTIES
     VERSION ${PROJECT_VERSION}
     SOVERSION ${PROJECT_VERSION_MAJOR})
@@ -147,17 +152,24 @@ if(NOT CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
 endif()
 
 find_program(CLANG_FORMAT_EXE NAMES "clang-format")
-find_program(RUN_CLANG_TIDY_EXE NAMES "run-clang-tidy")
+find_program(RUN_CLANG_TIDY_EXE NAMES "run-clang-tidy" "run-clang-tidy.py")
 find_program(DOXYGEN_EXE NAMES "doxygen")
 find_program(PYTHON_EXE NAMES "python3" "python")
 
 file(GLOB_RECURSE LIBSCALE_ALL_SOURCE_FILES src/*.cpp tests/*.cpp)
+file(GLOB LIBSCALE_TEST_PACKAGE_FILES test_package/src/*.cpp)
 file(GLOB_RECURSE LIBSCALE_ALL_HEADER_FILES src/*.hpp include/*.hpp tests/*.hpp)
 
 if(CLANG_FORMAT_EXE)
     add_custom_target(format
         COMMAND ${CLANG_FORMAT_EXE} -i ${LIBSCALE_ALL_SOURCE_FILES} ${LIBSCALE_ALL_HEADER_FILES}
+                ${LIBSCALE_TEST_PACKAGE_FILES}
         COMMENT "Applying clang-format to libscale sources and headers..."
+    )
+    add_custom_target(format-check
+        COMMAND ${CLANG_FORMAT_EXE} --dry-run --Werror ${LIBSCALE_ALL_SOURCE_FILES}
+                ${LIBSCALE_ALL_HEADER_FILES} ${LIBSCALE_TEST_PACKAGE_FILES}
+        COMMENT "Checking formatting without changing files..."
     )
 endif()
 
@@ -166,6 +178,11 @@ if(RUN_CLANG_TIDY_EXE AND NOT WIN32)
         COMMAND ${RUN_CLANG_TIDY_EXE} -fix -quiet -p ${CMAKE_BINARY_DIR}
                 ${LIBSCALE_ALL_SOURCE_FILES}
         COMMENT "Running clang-tidy static analysis in parallel..."
+    )
+    add_custom_target(lint-check
+        COMMAND ${RUN_CLANG_TIDY_EXE} -quiet -p ${CMAKE_BINARY_DIR}
+                ${LIBSCALE_ALL_SOURCE_FILES}
+        COMMENT "Running clang-tidy without changing files..."
     )
 endif()
 

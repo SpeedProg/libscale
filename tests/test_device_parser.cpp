@@ -25,7 +25,7 @@ auto build_user_packet(const std::string& name, uint8_t height, uint8_t sex_acti
     -> std::vector<uint8_t> {
     std::vector<uint8_t> packet(user_packet_size, 0);
     size_t const copied = std::min(name.size(), name_len);
-    std::ranges::copy_n(name.begin(), copied, packet.begin());
+    std::ranges::copy(name.substr(0, copied), packet.begin());
     for (size_t i = copied; i < name_len; ++i) {
         packet[i] = ' ';
     }

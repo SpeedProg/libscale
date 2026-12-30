@@ -133,8 +133,14 @@ act as a Conan remote.
 ```bash
 cmake --build build/Release --target format   # clang-format
 cmake --build build/Release --target lint     # clang-tidy (-fix)
+cmake --build build/Release --target format-check
+cmake --build build/Release --target lint-check
 cmake --build build/Release --target check-docs
 ```
+
+`format-check` and `lint-check` report findings without changing files. CI runs them together with
+`check-docs` and a build with `-DLIBSCALE_WARNINGS_AS_ERRORS=ON`. To get the clang tool versions CI
+uses, install `tools/requirements-quality.txt` into a virtual environment and put it first on `PATH`.
 
 ## License
 

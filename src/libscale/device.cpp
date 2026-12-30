@@ -44,7 +44,7 @@ constexpr uint8_t subcmd_get_data = 0x01;
 
 constexpr int measurement_packet_size = 10;
 constexpr int user_packet_size = 16;
-constexpr int bits_per_byte = 8;
+constexpr unsigned int bits_per_byte = 8;
 
 constexpr int usb_timeout_ms = 1000;
 constexpr int polling_interval_ms = 500;
@@ -78,7 +78,8 @@ auto from_be(std::span<const uint8_t> data, size_t offset) -> T {
     }
     T val = 0;
     for (size_t i = 0; i < sizeof(T); ++i) {
-        val = static_cast<T>((static_cast<unsigned int>(val) << bits_per_byte) | data[offset + i]);
+        val = static_cast<T>((static_cast<unsigned int>(val) << bits_per_byte) |
+                             static_cast<unsigned int>(data[offset + i]));
     }
     return val;
 }
@@ -286,8 +287,7 @@ class UsbScaleDevice::Impl {
             throw std::runtime_error("Unexpected user list response from scale.");
         }
 
-        auto const total_bytes =
-            static_cast<uint16_t>((static_cast<uint16_t>(resp[1]) << bits_per_byte) | resp[2]);
+        auto const total_bytes = from_be<uint16_t>(resp, 1);
         if (total_bytes == 0) {
             return {};
         }
@@ -323,15 +323,19 @@ class UsbScaleDevice::Impl {
             throw std::runtime_error("Unexpected measurement list response from scale.");
         }
 
-        auto const total_bytes =
-            static_cast<uint16_t>((static_cast<uint16_t>(resp[1]) << bits_per_byte) | resp[2]);
+        auto const total_bytes = from_be<uint16_t>(resp, 1);
         if (total_bytes == 0) {
             return {};
         }
 
         // Get data
-        send_command({cmd_measurement_data, subcmd_get_data, resp[2], resp[1],
-                      static_cast<uint8_t>(slot_id)});
+        send_command({
+            cmd_measurement_data,
+            subcmd_get_data,
+            resp[2],
+            resp[1],
+            static_cast<uint8_t>(slot_id),
+        });
         auto data = read_response(total_bytes);
         return UsbScaleDevice::parse_measurements(data);
     }
@@ -369,7 +373,7 @@ class UsbScaleDevice::Impl {
     }
 
     auto read_response(int length) -> std::vector<uint8_t> {
-        std::vector<uint8_t> buffer(length);
+        std::vector<uint8_t> buffer(static_cast<size_t>(length));
         int transferred = 0;
         int const result = libusb_bulk_transfer(m_handle.get(), endpoint_in, buffer.data(), length,
                                                 &transferred, usb_timeout_ms);

@@ -72,7 +72,7 @@ void HealthManager::recalculate_measurements(int user_id) {
 
 void HealthManager::recalculate_measurements_locked(int user_id) {
     auto users = get_users_locked();
-    auto user_iterator = std::ranges::find_if(
+    auto const user_iterator = std::ranges::find_if(
         users,
         [user_id](const UserProfile& user_profile) -> bool { return user_profile.id == user_id; });
     if (user_iterator == users.end()) {
@@ -80,16 +80,16 @@ void HealthManager::recalculate_measurements_locked(int user_id) {
     }
     const auto& user = *user_iterator;
 
-    auto measurements = m_measurements.get_measurements(user_id);
+    auto const measurements = m_measurements.get_measurements(user_id);
     for (const auto& measurement : measurements) {
         auto raw_opt = m_measurements.get_scale_raw_data(measurement.id);
         if (raw_opt) {
             RawMeasurement raw;
             std::chrono::year_month_day const ymd{
                 std::chrono::floor<std::chrono::days>(measurement.date)};
-            raw.year = static_cast<int>(ymd.year());
-            raw.month = static_cast<unsigned int>(ymd.month());
-            raw.day = static_cast<unsigned int>(ymd.day());
+            raw.year = static_cast<uint16_t>(static_cast<int>(ymd.year()));
+            raw.month = static_cast<uint8_t>(static_cast<unsigned int>(ymd.month()));
+            raw.day = static_cast<uint8_t>(static_cast<unsigned int>(ymd.day()));
             raw.weight_raw = raw_opt->weight_raw;
             raw.imp5k = raw_opt->imp5k;
             raw.imp50k = raw_opt->imp50k;
@@ -177,7 +177,7 @@ void HealthManager::process_sync_results(int device_id, const SyncResult& result
     // 1. Reconcile users discovered on the scale. A profile is only linked automatically when
     // its name matches exactly one local profile; ambiguous or unknown names are left for the
     // user to reconcile through associate_scale_user().
-    auto all_existing_users = m_users.get_users();
+    auto const all_existing_users = m_users.get_users();
 
     for (const auto& user : result.new_users) {
         std::vector<int> matching_user_ids;
@@ -208,7 +208,7 @@ void HealthManager::process_sync_results(int device_id, const SyncResult& result
     }
 
     // 2. Map scale user IDs to database user IDs and save measurements
-    auto all_users = get_users_locked();
+    auto const all_users = get_users_locked();
     std::unordered_map<std::string, int> device_id_to_db_id;
     for (const auto& user : all_users) {
         if (!user.device_user_id.empty()) {
@@ -217,7 +217,7 @@ void HealthManager::process_sync_results(int device_id, const SyncResult& result
     }
 
     for (const auto& sync_meas : result.measurements) {
-        auto it_user = device_id_to_db_id.find(sync_meas.device_user_id);
+        auto const it_user = device_id_to_db_id.find(sync_meas.device_user_id);
         if (it_user != device_id_to_db_id.end()) {
             Measurement measurement = sync_meas.measurement;
             measurement.user_id = it_user->second;
@@ -290,7 +290,7 @@ void HealthManager::recalculate_device_measurements(int device_id) {
 }
 
 void HealthManager::recalculate_device_measurements_locked(int device_id) {
-    auto users = get_users_locked();
+    auto const users = get_users_locked();
     for (const auto& user : users) {
         auto measurements = m_measurements.get_measurements(user.id);
         bool const has_device_measurement =

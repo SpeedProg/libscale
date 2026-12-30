@@ -107,11 +107,13 @@ auto BioImpedanceCalculatorV1::calculate(const RawMeasurement& raw, const UserPr
     measurement.muscle_mass_v2 = round_percent(calculate_muscle_mass_v2(ctx));
     measurement.energy_v2 = calculate_energy_needs_v2(ctx);
 
-    measurement.scale_raw = ScaleRawData{.id = 0,
-                                         .measurement_id = 0,
-                                         .weight_raw = raw.weight_raw,
-                                         .imp5k = raw.imp5k,
-                                         .imp50k = raw.imp50k};
+    measurement.scale_raw = ScaleRawData{
+        .id = 0,
+        .measurement_id = 0,
+        .weight_raw = raw.weight_raw,
+        .imp5k = raw.imp5k,
+        .imp50k = raw.imp50k,
+    };
     measurement.formula_version = version;
 
     return measurement;

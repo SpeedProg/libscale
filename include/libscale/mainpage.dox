@@ -5,9 +5,6 @@
  * This core static library provides a professional, thread-safe, and dependency-injected framework to communicate
  * with bio-impedance scales, manage user profiles, compute body composition, and persist records.
  *
- * For the frontend user interface component, see the dedicated documentation page:
- * - @ref gui_doc
- *
  * ---
  *
  * @section arch_overview 1. Architectural Design & Core Backend Components

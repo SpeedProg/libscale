@@ -33,11 +33,13 @@ struct Biometrics {
      */
     [[nodiscard]] static auto from_user(const UserProfile& user, units::Years age_at_meas)
         -> Biometrics {
-        return {.age = age_at_meas,
-                .height = user.height,
-                .gender = user.gender,
-                .activity_level = user.activity_level,
-                .waist_circumference = user.waist_circumference};
+        return {
+            .age = age_at_meas,
+            .height = user.height,
+            .gender = user.gender,
+            .activity_level = user.activity_level,
+            .waist_circumference = user.waist_circumference,
+        };
     }
 
     /**
