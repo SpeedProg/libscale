@@ -1,0 +1,31 @@
+name: Dependency Audit
+
+# Checks the Conan dependencies for known vulnerabilities.
+on:
+  pull_request:
+    branches: [ main, master ]
+    paths: [ conanfile.py, .github/workflows/audit.yml ]
+  schedule:
+    - cron: '41 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    # Pull requests from forks cannot read the token.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        persist-credentials: false
+    - name: Install Conan
+      run: pip install conan
+    - name: Conan Profile
+      run: conan profile detect --force
+    - name: Scan Dependencies
+      env:
+        CONAN_AUDIT_PROVIDER_TOKEN_CONANCENTER: ${{ secrets.CONAN_AUDIT_TOKEN }}
+      run: conan audit scan . -s build_type=Release

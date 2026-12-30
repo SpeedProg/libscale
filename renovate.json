@@ -1,0 +1,18 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    "schedule:weekly"
+  ],
+  "semanticCommits": "disabled",
+  "packageRules": [
+    {
+      "matchPackageNames": [
+        "clang-format",
+        "clang-tidy"
+      ],
+      "groupName": "clang tools"
+    }
+  ]
+}

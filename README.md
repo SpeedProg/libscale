@@ -175,6 +175,13 @@ build/fuzz/fuzz/fuzz_users -max_total_time=60 -max_len=1024 build/corpus fuzz/co
 
 New inputs go into the first directory. Pass a saved `crash-*` file instead to reproduce a failure.
 
+### Workflows and dependencies
+
+The CI `quality` job also runs `actionlint` and `zizmor --offline .github/workflows`. GitHub Actions
+are pinned to commits, and Renovate (`renovate.json`) proposes updates for them and for the Conan
+packages. The `Dependency Audit` workflow runs `conan audit scan` weekly and when `conanfile.py`
+changes. It needs the `CONAN_AUDIT_TOKEN` repository secret.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
