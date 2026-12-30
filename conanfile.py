@@ -1,13 +1,14 @@
 import os
+import re
 
 from conan import ConanFile
+from conan.errors import ConanException
 from conan.tools.cmake import CMake, CMakeDeps, CMakeToolchain, cmake_layout
-from conan.tools.files import copy
+from conan.tools.files import copy, load
 
 
 class LibscaleConan(ConanFile):
     name = "libscale"
-    version = "0.1.2"
     description = ("Library for reading Comfort Select USB scales and computing body "
                    "composition metrics from raw bio-impedance data.")
     license = "MIT"
@@ -20,6 +21,14 @@ class LibscaleConan(ConanFile):
     default_options = {"shared": False, "fPIC": True}
     exports_sources = ("CMakeLists.txt", "cmake/*", "include/*", "src/*", "tests/*",
                        "tools/*", "LICENSE", "README.md")
+
+    def set_version(self):
+        # CMakeLists.txt is the only place that states the version.
+        cmake = load(self, os.path.join(self.recipe_folder, "CMakeLists.txt"))
+        match = re.search(r"project\(libscale VERSION ([0-9.]+)", cmake)
+        if not match:
+            raise ConanException("No libscale version found in CMakeLists.txt")
+        self.version = match.group(1)
 
     def config_options(self):
         if self.settings.os == "Windows":

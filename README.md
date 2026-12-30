@@ -56,8 +56,11 @@ conan create . --build=missing -s build_type=Release -c tools.build:skip_test=Tr
 ```python
 # conanfile.py of the consumer
 def requirements(self):
-    self.requires("libscale/1.0.0")
+    self.requires("libscale/X.Y.Z")
 ```
+
+Replace `X.Y.Z` with a version from the
+[releases page](https://github.com/SpeedProg/libscale/releases).
 
 ```cmake
 find_package(libscale REQUIRED)
@@ -103,14 +106,14 @@ target_link_libraries(my_app PRIVATE libscale::libscale)
 
 ## Tagging releases
 
-Tag releases as `vX.Y.Z` and keep the recipe `version` in sync with
-`project(libscale VERSION ...)` in `CMakeLists.txt`. Pushing a `v*` tag runs the
+To release, change `project(libscale VERSION ...)` in `CMakeLists.txt`, which the Conan
+recipe reads too, and tag the commit as `vX.Y.Z`. Pushing a `v*` tag runs the
 release job, which verifies the tag against the recipe version and drafts a
 GitHub Release with the prebuilt Linux/Windows archives (Release and Debug,
 static and shared) plus `SHA256SUMS`. Consumers can pin a release with:
 
 ```bash
-git clone --branch v1.0.0 --depth 1 https://github.com/SpeedProg/libscale.git
+git clone --branch vX.Y.Z --depth 1 https://github.com/SpeedProg/libscale.git
 ```
 
 ### Publishing Conan binaries
