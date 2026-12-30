@@ -145,6 +145,10 @@ if(LIBSCALE_BUILD_TESTS)
     add_subdirectory(tests)
 endif()
 
+if(LIBSCALE_BUILD_FUZZERS)
+    add_subdirectory(fuzz)
+endif()
+
 # --- Developer tooling (format, lint, documentation) ---
 # Only registered when libscale is the top-level project, so the targets do not
 # clash with a parent project that builds libscale via add_subdirectory().
@@ -158,18 +162,19 @@ find_program(DOXYGEN_EXE NAMES "doxygen")
 find_program(PYTHON_EXE NAMES "python3" "python")
 
 file(GLOB_RECURSE LIBSCALE_ALL_SOURCE_FILES src/*.cpp tests/*.cpp)
+file(GLOB LIBSCALE_FUZZ_FILES fuzz/*.cpp fuzz/*.hpp)
 file(GLOB LIBSCALE_TEST_PACKAGE_FILES test_package/src/*.cpp)
 file(GLOB_RECURSE LIBSCALE_ALL_HEADER_FILES src/*.hpp include/*.hpp tests/*.hpp)
 
 if(CLANG_FORMAT_EXE)
     add_custom_target(format
         COMMAND ${CLANG_FORMAT_EXE} -i ${LIBSCALE_ALL_SOURCE_FILES} ${LIBSCALE_ALL_HEADER_FILES}
-                ${LIBSCALE_TEST_PACKAGE_FILES}
+                ${LIBSCALE_TEST_PACKAGE_FILES} ${LIBSCALE_FUZZ_FILES}
         COMMENT "Applying clang-format to libscale sources and headers..."
     )
     add_custom_target(format-check
         COMMAND ${CLANG_FORMAT_EXE} --dry-run --Werror ${LIBSCALE_ALL_SOURCE_FILES}
-                ${LIBSCALE_ALL_HEADER_FILES} ${LIBSCALE_TEST_PACKAGE_FILES}
+                ${LIBSCALE_ALL_HEADER_FILES} ${LIBSCALE_TEST_PACKAGE_FILES} ${LIBSCALE_FUZZ_FILES}
         COMMENT "Checking formatting without changing files..."
     )
 endif()

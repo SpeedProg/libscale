@@ -157,6 +157,24 @@ ctest --test-dir build/asan --output-on-failure
 
 Use `-B build/tsan` with `-DLIBSCALE_SANITIZE=thread` for ThreadSanitizer.
 
+### Fuzzing
+
+`fuzz/` holds libFuzzer targets for the user and measurement parsers, with seed inputs in
+`fuzz/corpus`. CI runs each for a minute on pull requests and for 15 minutes every night, and uploads
+the input if one fails. To run one locally (needs Clang, after `conan install`):
+
+```bash
+cmake --preset conan-release -B build/fuzz \
+  --toolchain build/Release/generators/conan_toolchain.cmake \
+  -DCMAKE_CXX_COMPILER=clang++ -DLIBSCALE_BUILD_TESTS=OFF \
+  -DLIBSCALE_SANITIZE=address,undefined -DLIBSCALE_BUILD_FUZZERS=ON
+cmake --build build/fuzz
+mkdir -p build/corpus
+build/fuzz/fuzz/fuzz_users -max_total_time=60 -max_len=1024 build/corpus fuzz/corpus/users
+```
+
+New inputs go into the first directory. Pass a saved `crash-*` file instead to reproduce a failure.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
