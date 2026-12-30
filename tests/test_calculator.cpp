@@ -18,7 +18,7 @@ using namespace libscale;
 namespace {
 constexpr double expected_bmi = 26.388;
 constexpr double bmi_tolerance = 0.001;
-constexpr int test_age = 33;
+constexpr int expected_age = 33;
 constexpr int birth_year = 1990;
 constexpr double expected_weight = 85.5;
 constexpr double expected_fat = 19.4;
@@ -40,7 +40,7 @@ TEST(CalculatorTest /*unused*/, Age /*unused*/) {
     const auto age = health_utils::calculate_age(birthday, today);
     ASSERT_TRUE(age.has_value());
     if (age) {
-        EXPECT_EQ(age->value, test_age);
+        EXPECT_EQ(age->value, expected_age);
     }
 }
 
@@ -147,7 +147,7 @@ TEST(DatabaseTest /*unused*/,
 
     // 5. Delete measurement and verify cascading deletion of telemetry
     db_manager.delete_measurement(meas_id);
-    auto deleted_raw = db_manager.get_scale_raw_data(meas_id);
+    auto const deleted_raw = db_manager.get_scale_raw_data(meas_id);
     EXPECT_FALSE(deleted_raw.has_value());
 
     // Clean up
@@ -296,7 +296,7 @@ TEST(DatabaseTest /*unused*/, DatabaseFilePermissions /*unused*/) {
     }
 
     ASSERT_TRUE(std::filesystem::exists(db_path));
-    auto perms = std::filesystem::status(db_path).permissions();
+    auto const perms = std::filesystem::status(db_path).permissions();
 
     // Check that group and others have no permissions
     EXPECT_EQ(perms & std::filesystem::perms::group_all, std::filesystem::perms::none);

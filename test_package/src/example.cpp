@@ -20,8 +20,8 @@ auto main() -> int {
     user.height = libscale::units::Cm{175};
     user.birthday = std::chrono::year(1990) / 1 / 1;
 
-    auto const age = libscale::health_utils::calculate_age(user.birthday,
-                                                           std::chrono::year(2026) / 1 / 1);
+    auto const age =
+        libscale::health_utils::calculate_age(user.birthday, std::chrono::year(2026) / 1 / 1);
     if (!age || age->value != 36) {
         std::cerr << "Unexpected age calculation.\n";
         return EXIT_FAILURE;

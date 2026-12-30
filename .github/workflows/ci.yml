@@ -28,6 +28,85 @@ jobs:
     - name: Create Package and Run Tests
       run: conan create . --build=missing -s build_type=Release
 
+  quality:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@v6
+    - name: Install Dependencies
+      run: |
+        for attempt in 1 2 3; do
+          sudo apt-get update -o Acquire::Retries=3 && \
+          sudo apt-get install -y -o Acquire::Retries=3 \
+            libusb-1.0-0-dev libudev-dev pkg-config cmake doxygen && break
+          echo "apt attempt $attempt failed; retrying..."
+          sleep 15
+        done
+    - name: Install Quality Tools
+      # A virtual environment first on PATH keeps the runner's own LLVM out.
+      run: |
+        python3 -m venv "$RUNNER_TEMP/quality"
+        "$RUNNER_TEMP/quality/bin/pip" install -r tools/requirements-quality.txt
+        echo "$RUNNER_TEMP/quality/bin" >> "$GITHUB_PATH"
+    - name: Install Conan
+      run: pip install conan
+    - name: Conan Profile
+      run: conan profile detect --force
+    - name: Build with Warnings as Errors
+      id: build
+      run: |
+        conan install . --build=missing -s build_type=Release
+        cmake --preset conan-release -DLIBSCALE_WARNINGS_AS_ERRORS=ON \
+          -DCLANG_FORMAT_EXE="$(command -v clang-format)" \
+          -DRUN_CLANG_TIDY_EXE="$(command -v run-clang-tidy.py)"
+        cmake --build --preset conan-release
+    - name: Check Formatting
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      run: cmake --build --preset conan-release --target format-check
+    - name: Run clang-tidy
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      run: cmake --build --preset conan-release --target lint-check
+    - name: Check Documentation
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      run: cmake --build --preset conan-release --target check-docs
+
+  sanitizers:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - name: asan
+          sanitize: address,undefined
+        - name: tsan
+          sanitize: thread
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@v6
+    - name: Install Dependencies
+      run: |
+        for attempt in 1 2 3; do
+          sudo apt-get update -o Acquire::Retries=3 && \
+          sudo apt-get install -y -o Acquire::Retries=3 \
+            libusb-1.0-0-dev libudev-dev pkg-config cmake && break
+          echo "apt attempt $attempt failed; retrying..."
+          sleep 15
+        done
+    - name: Install Conan
+      run: pip install conan
+    - name: Conan Profile
+      run: conan profile detect --force
+    - name: Build and Test with Sanitizers
+      run: |
+        conan install . --build=missing -s build_type=Release
+        cmake --preset conan-release -B build/${{ matrix.name }} \
+          --toolchain build/Release/generators/conan_toolchain.cmake \
+          -DLIBSCALE_SANITIZE=${{ matrix.sanitize }}
+        cmake --build build/${{ matrix.name }}
+        ctest --test-dir build/${{ matrix.name }} --output-on-failure
+
   test-windows:
     runs-on: windows-latest
     steps:
@@ -73,7 +152,7 @@ jobs:
         conan create . --build=missing -s build_type=Release
 
   package-linux:
-    needs: [ test-linux, test-windows ]
+    needs: [ quality, sanitizers, test-linux, test-windows ]
     if: github.event_name == 'push'
     strategy:
       fail-fast: false
@@ -286,7 +365,7 @@ jobs:
         retention-days: 90
 
   package-windows:
-    needs: [ test-linux, test-windows ]
+    needs: [ quality, sanitizers, test-linux, test-windows ]
     if: github.event_name == 'push'
     strategy:
       fail-fast: false

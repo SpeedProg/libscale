@@ -57,15 +57,17 @@ auto SyncWorker::ensure_connected() -> bool {
 
 void SyncWorker::fetch_user_measurements(const std::stop_token& stop_token, const UserProfile& user,
                                          SyncResult& result) {
-    auto raw_data = m_device.read_measurements(user.device_user_id);
+    auto const raw_data = m_device.read_measurements(user.device_user_id);
     for (const auto& raw_item : raw_data) {
         if (stop_token.stop_requested()) {
             break;
         }
         auto measurement = m_calculator.calculate(raw_item, user, m_device.get_impedance_pathway());
         if (measurement) {
-            result.measurements.push_back(SyncMeasurement{.measurement = *measurement,
-                                                          .device_user_id = user.device_user_id});
+            result.measurements.push_back(SyncMeasurement{
+                .measurement = *measurement,
+                .device_user_id = user.device_user_id,
+            });
         }
     }
 }
@@ -105,11 +107,11 @@ void SyncWorker::thread_func_full_sync(const std::stop_token& stop_token,
                                        std::vector<UserProfile> existing_users,
                                        const SyncCallback& callback) {
     execute_sync(stop_token, callback, [&](SyncResult& result) -> void {
-        auto scale_users = m_device.read_users();
+        auto const scale_users = m_device.read_users();
 
         // Strict validation: check that mapped profiles match in name
         for (const auto& scale_user : scale_users) {
-            auto matching_user_it = std::ranges::find_if(
+            auto const matching_user_it = std::ranges::find_if(
                 existing_users, [&scale_user](const UserProfile& user_profile) -> bool {
                     return !user_profile.device_user_id.empty() &&
                            user_profile.device_user_id == scale_user.device_user_id;
@@ -151,7 +153,7 @@ void SyncWorker::thread_func_user_sync(const std::stop_token& stop_token, const 
     execute_sync(stop_token, callback, [&](SyncResult& result) -> void {
         if (!user.device_user_id.empty()) {
             auto scale_users = m_device.read_users();
-            auto matching_user_it =
+            auto const matching_user_it =
                 std::ranges::find_if(scale_users, [&user](const UserProfile& scale_user) -> auto {
                     return scale_user.device_user_id == user.device_user_id;
                 });

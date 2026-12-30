@@ -13,6 +13,7 @@ add_executable(libscale_tests
     test_exporter.cpp
     test_sync.cpp
 )
+libscale_enable_warnings(libscale_tests)
 
 target_link_libraries(libscale_tests PRIVATE
     libscale::libscale

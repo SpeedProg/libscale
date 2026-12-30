@@ -133,8 +133,29 @@ act as a Conan remote.
 ```bash
 cmake --build build/Release --target format   # clang-format
 cmake --build build/Release --target lint     # clang-tidy (-fix)
+cmake --build build/Release --target format-check
+cmake --build build/Release --target lint-check
 cmake --build build/Release --target check-docs
 ```
+
+`format-check` and `lint-check` report findings without changing files. CI runs them together with
+`check-docs` and a build with `-DLIBSCALE_WARNINGS_AS_ERRORS=ON`. To get the clang tool versions CI
+uses, install `tools/requirements-quality.txt` into a virtual environment and put it first on `PATH`.
+
+### Sanitizers
+
+CI runs the tests under AddressSanitizer with UBSan, and separately under ThreadSanitizer. After
+`conan install`, run them locally in their own build directories:
+
+```bash
+cmake --preset conan-release -B build/asan \
+  --toolchain build/Release/generators/conan_toolchain.cmake \
+  -DLIBSCALE_SANITIZE=address,undefined
+cmake --build build/asan
+ctest --test-dir build/asan --output-on-failure
+```
+
+Use `-B build/tsan` with `-DLIBSCALE_SANITIZE=thread` for ThreadSanitizer.
 
 ## License
 

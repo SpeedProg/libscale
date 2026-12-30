@@ -125,7 +125,7 @@ auto SqliteDatabaseManager::initialize(const std::filesystem::path& db_path) -> 
 
     // Ensure parent directory exists
     try {
-        if (auto parent = db_path.parent_path(); !parent.empty()) {
+        if (auto const parent = db_path.parent_path(); !parent.empty()) {
             std::filesystem::create_directories(parent);
         }
     } catch (const std::exception& ex) {
@@ -227,7 +227,7 @@ void SqliteDatabaseManager::delete_user(int user_id) {
     using namespace sqlite_orm;
     auto& storage = get_storage(m_impl->storage.get());
     storage.transaction([&]() -> bool {
-        auto measurements =
+        auto const measurements =
             storage.get_all<Measurement>(where(c(&Measurement::user_id) == user_id));
         for (const auto& meas : measurements) {
             storage.remove_all<ScaleRawData>(where(c(&ScaleRawData::measurement_id) == meas.id));
@@ -395,7 +395,7 @@ void SqliteDatabaseManager::update_device(const Device& device) {
 
 auto SqliteDatabaseManager::get_device(int device_id) const -> std::optional<Device> {
     std::shared_lock const lock(m_mutex);
-    auto dev_ptr = get_storage(m_impl->storage.get()).get_no_throw<Device>(device_id);
+    auto const dev_ptr = get_storage(m_impl->storage.get()).get_no_throw<Device>(device_id);
     if (dev_ptr) {
         return *dev_ptr;
     }

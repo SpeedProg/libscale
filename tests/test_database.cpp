@@ -19,7 +19,9 @@ auto make_temp_db_path(const std::string& name) -> std::filesystem::path {
 
 auto make_timestamp(int year, unsigned int month, unsigned int day, int hour = 0)
     -> std::chrono::sys_seconds {
-    auto const date = std::chrono::sys_days{std::chrono::year(year) / month / day};
+    auto const date = std::chrono::sys_days{
+        std::chrono::year(year) / std::chrono::month(month) / std::chrono::day(day),
+    };
     return std::chrono::sys_seconds{date + std::chrono::hours{hour}};
 }
 

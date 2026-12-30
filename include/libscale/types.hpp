@@ -20,7 +20,7 @@ enum class Gender : uint8_t {
     /// Male
     Male = 0,
     /// Female
-    Female = 1
+    Female = 1,
 };
 
 /**
@@ -37,7 +37,7 @@ enum class ActivityLevel : uint8_t {
     /// Very active (hard exercise or sports 6-7 days/week).
     Sports = 4,
     /// Extremely active (heavy physical job or athletic training).
-    HighLevel = 5
+    HighLevel = 5,
 };
 
 /**
@@ -49,7 +49,7 @@ enum class ImpedancePathway : uint8_t {
     /// Hand-to-foot impedance path.
     HandToFoot = 1,
     /// Segmental multi-pathway impedance path.
-    Segmental = 2
+    Segmental = 2,
 };
 
 /**
