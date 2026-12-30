@@ -9,6 +9,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 include(GNUInstallDirs)
 include(cmake/CompilerWarnings.cmake)
+include(cmake/Sanitizers.cmake)
 
 option(LIBSCALE_BUILD_TESTS "Build the libscale unit tests" ON)
 
@@ -30,7 +31,7 @@ if(NOT ipo_supported)
     message(STATUS "Link-time optimization not supported by this toolchain: ${ipo_error}")
 endif()
 if(ipo_supported AND (CMAKE_BUILD_TYPE STREQUAL "Release" OR CMAKE_BUILD_TYPE STREQUAL "MinSizeRel"))
-    if(NOT WIN32 AND BUILD_SHARED_LIBS)
+    if(NOT WIN32 AND BUILD_SHARED_LIBS AND NOT LIBSCALE_SANITIZE)
         set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
     endif()
 endif()
@@ -177,11 +178,13 @@ if(RUN_CLANG_TIDY_EXE AND NOT WIN32)
     add_custom_target(lint
         COMMAND ${RUN_CLANG_TIDY_EXE} -fix -quiet -p ${CMAKE_BINARY_DIR}
                 ${LIBSCALE_ALL_SOURCE_FILES}
+        WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
         COMMENT "Running clang-tidy static analysis in parallel..."
     )
     add_custom_target(lint-check
         COMMAND ${RUN_CLANG_TIDY_EXE} -quiet -p ${CMAKE_BINARY_DIR}
                 ${LIBSCALE_ALL_SOURCE_FILES}
+        WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
         COMMENT "Running clang-tidy without changing files..."
     )
 endif()

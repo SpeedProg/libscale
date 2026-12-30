@@ -1,8 +1,10 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cstddef>
 #include <filesystem>
 #include <functional>
 #include <mutex>
@@ -937,6 +939,58 @@ TEST(HealthManagerSyncTest /*unused*/, RealDbSyncWithEmptyDatabase /*unused*/) {
     if (std::filesystem::exists(db_path)) {
         std::filesystem::remove(db_path);
     }
+}
+
+// The fake database has no locking of its own, so this only passes under ThreadSanitizer while
+// HealthManager serializes the UI thread and the sync worker.
+TEST(HealthManagerSyncTest /*unused*/, ManagerCallsDuringSyncAreSerialized /*unused*/) {
+    static constexpr int sync_rounds = 20;
+    static constexpr size_t measurements_per_sync = 50;
+
+    FakeDatabaseManager database;
+    MockScaleDevice device;
+
+    UserProfile user;
+    user.name = "Alice";
+    user.device_user_id = "slot_1";
+    user.slot_id = 1;
+    user.height = units::Cm{170};
+    user.gender = Gender::Female;
+    user.activity_level = ActivityLevel::HomeGarden;
+    user.birthday = std::chrono::year(1990) / 1 / 1;
+    user.id = database.add_user(user);
+    device.users_to_return = {user};
+
+    RawMeasurement raw;
+    raw.year = 2026;
+    raw.month = 5;
+    raw.day = 22;
+    raw.weight_raw = 650;
+    raw.imp5k = 500;
+    raw.imp50k = 450;
+    device.measurements_to_return.assign(measurements_per_sync, raw);
+
+    HealthManager manager(database, device);
+
+    for (int round = 0; round < sync_rounds; ++round) {
+        std::atomic<bool> done = false;
+        std::atomic<bool> success = false;
+        manager.start_sync([&](const SyncResult& result) -> void {
+            success = result.success;
+            done = true;
+        });
+        auto const deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!done && std::chrono::steady_clock::now() < deadline) {
+            manager.update_user(user);
+            EXPECT_EQ(manager.get_users().size(), 1);
+            EXPECT_EQ(manager.get_measurements(user.id).size() % measurements_per_sync, 0);
+        }
+        manager.stop_sync();
+        ASSERT_TRUE(done);
+        EXPECT_TRUE(success);
+    }
+
+    EXPECT_EQ(manager.get_measurements(user.id).size(), sync_rounds * measurements_per_sync);
 }
 
 TEST(HealthManagerDeviceTest /*unused*/, GetAndUpdateDeviceAndRecalculate /*unused*/) {
