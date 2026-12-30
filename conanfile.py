@@ -7,7 +7,7 @@ from conan.tools.files import copy
 
 class LibscaleConan(ConanFile):
     name = "libscale"
-    version = "0.1.1"
+    version = "0.1.2"
     description = ("Library for reading Comfort Select USB scales and computing body "
                    "composition metrics from raw bio-impedance data.")
     license = "MIT"
@@ -29,10 +29,10 @@ class LibscaleConan(ConanFile):
         # On Windows libusb comes from the system (MSYS2 ships pkg-config metadata
         # for it), matching how the dashboard is built there.
         if self.settings.os != "Windows":
-            self.requires("libusb/1.0.26")
-        self.requires("sqlite3/3.45.0")
+            self.requires("libusb/1.0.30")
+        self.requires("sqlite3/3.55.0")
         self.requires("sqlite_orm/1.8.2")
-        self.requires("spdlog/1.12.0")
+        self.requires("spdlog/1.17.0")
         self.requires("nlohmann_json/3.11.2")
 
     def build_requirements(self):

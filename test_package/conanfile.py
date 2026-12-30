@@ -13,13 +13,13 @@ class TestPackageConan(ConanFile):
         self.requires(self.tested_reference_str)
         # CMakeDeps only generates config files for direct requirements, so
         # declare here everything that test_package/CMakeLists.txt find_packages.
-        self.requires("sqlite3/3.45.0")
+        self.requires("sqlite3/3.55.0")
         self.requires("sqlite_orm/1.8.2")
-        self.requires("spdlog/1.12.0")
+        self.requires("spdlog/1.17.0")
         self.requires("nlohmann_json/3.11.2")
         # On Windows libusb comes from MSYS2's pkg-config metadata.
         if self.settings.os != "Windows":
-            self.requires("libusb/1.0.26")
+            self.requires("libusb/1.0.30")
 
     def layout(self):
         cmake_layout(self)
