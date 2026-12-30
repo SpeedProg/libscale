@@ -7,11 +7,16 @@ on:
   pull_request:
     branches: [ main, master ]
 
+permissions:
+  contents: read
+
 jobs:
   test-linux:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        persist-credentials: false
     - name: Install Dependencies
       run: |
         for attempt in 1 2 3; do
@@ -33,7 +38,9 @@ jobs:
     permissions:
       contents: read
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        persist-credentials: false
     - name: Install Dependencies
       run: |
         for attempt in 1 2 3; do
@@ -49,6 +56,11 @@ jobs:
         python3 -m venv "$RUNNER_TEMP/quality"
         "$RUNNER_TEMP/quality/bin/pip" install -r tools/requirements-quality.txt
         echo "$RUNNER_TEMP/quality/bin" >> "$GITHUB_PATH"
+    - name: Check Workflows
+      if: ${{ !cancelled() }}
+      run: |
+        actionlint
+        zizmor --offline .github/workflows
     - name: Install Conan
       run: pip install conan
     - name: Conan Profile
@@ -84,7 +96,9 @@ jobs:
     permissions:
       contents: read
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        persist-credentials: false
     - name: Install Dependencies
       run: |
         for attempt in 1 2 3; do
@@ -110,11 +124,13 @@ jobs:
   test-windows:
     runs-on: windows-latest
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        persist-credentials: false
     - name: Install Conan on Host
       run: pip install conan
     - name: Setup MSYS2
-      uses: msys2/setup-msys2@v2
+      uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
       with:
         msystem: UCRT64
         update: true
@@ -160,7 +176,9 @@ jobs:
         build_type: [ Release, Debug ]
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        persist-credentials: false
     - name: Install Dependencies
       run: |
         for attempt in 1 2 3; do
@@ -303,7 +321,7 @@ jobs:
           # (LGPL 2.1 section 6a): the runtime loader must find it.
           LIBUSB_LIB=$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print(next((n['package_folder'].replace(chr(92),'/')+'/lib' for n in d['graph']['nodes'].values() if n.get('ref','').startswith('libusb/') and n.get('package_folder')),''))" "conan-$LINKAGE.json")
 
-          printf "[requires]\nlibscale/$V\n[generators]\nCMakeDeps\n" > scratch/conanfile.txt
+          printf '[requires]\nlibscale/%s\n[generators]\nCMakeDeps\n' "$V" > scratch/conanfile.txt
           ( cd scratch && conan install . -s build_type="$BT" -o "libscale/*:shared=$SHARED" -o libusb/*:shared=True \
               -of ./gen > install.log 2>&1 ) \
             || { echo "SCRATCH CONAN INSTALL FAILED"; tail -25 scratch/install.log; exit 1; }
@@ -349,7 +367,7 @@ jobs:
         echo "ALL LINKAGES OK"
 
     - name: Upload Static Archive
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: ${{ env.NAME_STATIC }}
         path: ${{ env.NAME_STATIC }}.${{ env.ARCHIVE_EXT }}
@@ -357,7 +375,7 @@ jobs:
         retention-days: 90
 
     - name: Upload Shared Archive
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: ${{ env.NAME_SHARED }}
         path: ${{ env.NAME_SHARED }}.${{ env.ARCHIVE_EXT }}
@@ -373,9 +391,11 @@ jobs:
         build_type: [ Release, Debug ]
     runs-on: windows-latest
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        persist-credentials: false
     - name: Setup MSYS2
-      uses: msys2/setup-msys2@v2
+      uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
       with:
         msystem: UCRT64
         update: true
@@ -555,7 +575,7 @@ jobs:
           bsdtar -xf "$NAME.$EXT" -C extract
           EXTRACTED="$PWD/extract/$NAME"
 
-          printf "[requires]\nlibscale/$V\n[generators]\nCMakeDeps\n" > scratch/conanfile.txt
+          printf '[requires]\nlibscale/%s\n[generators]\nCMakeDeps\n' "$V" > scratch/conanfile.txt
           ( cd scratch && conan install . -s build_type="$BT" -o "libscale/*:shared=$SHARED" \
               -of ./gen > install.log 2>&1 ) \
             || { echo "SCRATCH CONAN INSTALL FAILED"; tail -25 scratch/install.log; exit 1; }
@@ -607,7 +627,7 @@ jobs:
         echo "ALL LINKAGES OK"
 
     - name: Upload Static Archive
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: ${{ env.NAME_STATIC }}
         path: ${{ env.NAME_STATIC }}.${{ env.ARCHIVE_EXT }}
@@ -615,7 +635,7 @@ jobs:
         retention-days: 90
 
     - name: Upload Shared Archive
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: ${{ env.NAME_SHARED }}
         path: ${{ env.NAME_SHARED }}.${{ env.ARCHIVE_EXT }}
@@ -629,7 +649,9 @@ jobs:
     permissions:
       contents: write
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        persist-credentials: false
     - name: Install Conan
       run: pip install conan
     - name: Verify Tag Matches Recipe Version
@@ -642,7 +664,7 @@ jobs:
           exit 1
         fi
     - name: Download Artifacts
-      uses: actions/download-artifact@v8
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         path: artifacts
     - name: Flatten and Checksum
