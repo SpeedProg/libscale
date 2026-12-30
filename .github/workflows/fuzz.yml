@@ -1,0 +1,58 @@
+name: Fuzzing
+
+# A short run on pull requests, a longer one every night.
+on:
+  pull_request:
+    branches: [ main, master ]
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [ users, measurements ]
+    runs-on: ubuntu-latest
+    env:
+      FUZZ_SECONDS: ${{ github.event_name == 'pull_request' && '60' || '900' }}
+    steps:
+    - uses: actions/checkout@v6
+    - name: Install Dependencies
+      run: |
+        for attempt in 1 2 3; do
+          sudo apt-get update -o Acquire::Retries=3 && \
+          sudo apt-get install -y -o Acquire::Retries=3 \
+            libusb-1.0-0-dev libudev-dev pkg-config cmake clang && break
+          echo "apt attempt $attempt failed; retrying..."
+          sleep 15
+        done
+    - name: Install Conan
+      run: pip install conan
+    - name: Conan Profile
+      # The dependencies are built with GCC; Clang uses the same libstdc++.
+      run: CC=gcc CXX=g++ conan profile detect --force
+    - name: Build Fuzz Targets
+      run: |
+        conan install . --build=missing -s build_type=Release
+        cmake --preset conan-release -B build/fuzz \
+          --toolchain build/Release/generators/conan_toolchain.cmake \
+          -DCMAKE_CXX_COMPILER=clang++ -DLIBSCALE_BUILD_TESTS=OFF \
+          -DLIBSCALE_SANITIZE=address,undefined -DLIBSCALE_BUILD_FUZZERS=ON
+        cmake --build build/fuzz
+    - name: Fuzz
+      run: |
+        mkdir -p corpus artifacts
+        build/fuzz/fuzz/fuzz_${{ matrix.target }} -max_total_time="$FUZZ_SECONDS" -max_len=1024 \
+          -print_final_stats=1 -artifact_prefix=artifacts/ corpus fuzz/corpus/${{ matrix.target }}
+    - name: Upload Failing Input
+      if: failure()
+      uses: actions/upload-artifact@v7
+      with:
+        name: fuzz-${{ matrix.target }}
+        path: artifacts/
+        if-no-files-found: ignore

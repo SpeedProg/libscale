@@ -21,3 +21,13 @@ if(LIBSCALE_SANITIZE)
     add_compile_definitions(_GLIBCXX_ASSERTIONS)
     add_link_options(-fsanitize=${LIBSCALE_SANITIZE})
 endif()
+
+option(LIBSCALE_BUILD_FUZZERS "Build the libFuzzer targets (needs Clang)" OFF)
+if(LIBSCALE_BUILD_FUZZERS)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR NOT LIBSCALE_SANITIZE)
+        message(FATAL_ERROR
+            "LIBSCALE_BUILD_FUZZERS needs Clang and LIBSCALE_SANITIZE=address,undefined")
+    endif()
+    # Coverage feedback for the library code; the targets themselves link libFuzzer.
+    add_compile_options(-fsanitize=fuzzer-no-link)
+endif()
